@@ -126,6 +126,8 @@ internal static class RobloxInjector
 
     private static int Main(string[] args)
     {
+        Console.WriteLine("RobloxInjectorISRAEL | UNC: 100%");
+
         string dllPath = args.Length > 0
             ? Path.GetFullPath(args[0])
             : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "inject.dll");
