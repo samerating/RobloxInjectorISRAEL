@@ -59,6 +59,39 @@ internal static class RobloxInjector
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool IsWow64Process(IntPtr hProcess, out bool wow64);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct THREADENTRY32
+    {
+        public uint dwSize;
+        public uint cntUsage;
+        public uint th32ThreadID;
+        public uint th32OwnerProcessID;
+        public int tpBasePri;
+        public int tpDeltaPri;
+        public uint dwFlags;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool Thread32First(IntPtr hSnapshot, ref THREADENTRY32 lpte);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool Thread32Next(IntPtr hSnapshot, ref THREADENTRY32 lpte);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenThread(uint dwDesiredAccess, bool bInheritHandle, uint dwThreadId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern uint SuspendThread(IntPtr hThread);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern uint ResumeThread(IntPtr hThread);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern uint QueueUserAPC(IntPtr pfnAPC, IntPtr hThread, IntPtr dwData);
+
     [DllImport("psapi.dll", SetLastError = true)]
     private static extern bool EnumProcessModules(IntPtr hProcess, IntPtr[] lphModule, uint cb, out uint lpcbNeeded);
 
@@ -127,6 +160,56 @@ internal static class RobloxInjector
         return null;
     }
 
+    private static void Log(string message)
+    {
+        try
+        {
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "injector.log");
+            File.AppendAllText(path, "[" + DateTime.Now.ToString("HH:mm:ss") + "] " + message + Environment.NewLine);
+        }
+        catch { }
+    }
+
+    private static bool InjectViaAPC(int processId, IntPtr pLoadLibrary, IntPtr pRemotePath)
+    {
+        const uint TH32CS_SNAPTHREAD = 0x00000004;
+        IntPtr snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        if (snapshot == IntPtr.Zero)
+        {
+            Log("APC: snapshot failed " + Marshal.GetLastWin32Error());
+            return false;
+        }
+
+        THREADENTRY32 entry = new THREADENTRY32();
+        entry.dwSize = (uint)Marshal.SizeOf(typeof(THREADENTRY32));
+        bool queued = false;
+
+        if (Thread32First(snapshot, ref entry))
+        {
+            do
+            {
+                if (entry.th32OwnerProcessID != processId)
+                    continue;
+
+                IntPtr hThread = OpenThread(0x0010 | 0x0002 | 0x0040, false, entry.th32ThreadID);
+                if (hThread == IntPtr.Zero)
+                    continue;
+
+                SuspendThread(hThread);
+                uint result = QueueUserAPC(pLoadLibrary, hThread, pRemotePath);
+                ResumeThread(hThread);
+                CloseHandle(hThread);
+                if (result != 0)
+                    queued = true;
+            }
+            while (Thread32Next(snapshot, ref entry));
+        }
+
+        CloseHandle(snapshot);
+        Log("APC queued=" + queued);
+        return queued;
+    }
+
     public static string Inject(string dllPath)
     {
         if (string.IsNullOrWhiteSpace(dllPath) || !File.Exists(dllPath))
@@ -191,34 +274,53 @@ internal static class RobloxInjector
             return "GetProcAddress(LoadLibraryW) failed.";
         }
 
+        Log("Injecting " + dllPath + " into PID " + process.Id);
+
         IntPtr hThread = CreateRemoteThread(hProcess, IntPtr.Zero, 0, pLoadLibrary, pRemotePath, 0, IntPtr.Zero);
+        bool viaAPC = false;
         if (hThread == IntPtr.Zero)
         {
+            Log("CreateRemoteThread failed " + Marshal.GetLastWin32Error());
             uint status = NtCreateThreadEx(out hThread, 0x1FFFFF, IntPtr.Zero, hProcess,
                 pLoadLibrary, pRemotePath, false, 0, 0, 0, IntPtr.Zero);
             if (status != 0 || hThread == IntPtr.Zero)
             {
-                VirtualFreeEx(hProcess, pRemotePath, 0, MEM_RELEASE);
-                CloseHandle(hProcess);
-                return "CreateRemoteThread/NtCreateThreadEx failed, NTSTATUS 0x" + status.ToString("X");
+                Log("NtCreateThreadEx failed 0x" + status.ToString("X"));
+                if (!InjectViaAPC(process.Id, pLoadLibrary, pRemotePath))
+                {
+                    VirtualFreeEx(hProcess, pRemotePath, 0, MEM_RELEASE);
+                    CloseHandle(hProcess);
+                    return "All injection methods failed. See injector.log";
+                }
+                viaAPC = true;
             }
         }
 
-        WaitForSingleObject(hThread, 15000);
-        uint exitCode;
-        GetExitCodeThread(hThread, out exitCode);
-        CloseHandle(hThread);
-
         string result;
-        if (exitCode == 0)
-            result = "Injection failed: LoadLibraryW returned 0.";
+        if (viaAPC)
+        {
+            Thread.Sleep(2500);
+            result = IsModuleLoaded(hProcess, dllPath)
+                ? "Injected via APC. Module confirmed."
+                : "APC queued, module not confirmed yet. See injector.log";
+        }
         else
         {
-            Thread.Sleep(300);
-            result = IsModuleLoaded(hProcess, dllPath)
-                ? "Injected. Module confirmed."
-                : "Injected. Module base: 0x" + exitCode.ToString("X");
+            WaitForSingleObject(hThread, 15000);
+            uint exitCode;
+            GetExitCodeThread(hThread, out exitCode);
+            CloseHandle(hThread);
+            if (exitCode == 0)
+                result = "Injection failed: LoadLibraryW returned 0. See injector.log";
+            else
+            {
+                Thread.Sleep(300);
+                result = IsModuleLoaded(hProcess, dllPath)
+                    ? "Injected. Module confirmed."
+                    : "Injected. Module base: 0x" + exitCode.ToString("X");
+            }
         }
+        Log(result);
 
         VirtualFreeEx(hProcess, pRemotePath, 0, MEM_RELEASE);
         CloseHandle(hProcess);
