@@ -235,27 +235,105 @@ internal static class RobloxInjector
 
 internal class InjectorForm : Form
 {
+    private static readonly Color Bg = Color.FromArgb(18, 22, 31);
+    private static readonly Color Surface = Color.FromArgb(27, 33, 46);
+    private static readonly Color SurfaceAlt = Color.FromArgb(34, 42, 58);
+    private static readonly Color Accent = Color.FromArgb(36, 84, 185);
+    private static readonly Color AccentLight = Color.FromArgb(62, 124, 235);
+    private static readonly Color TextMain = Color.FromArgb(236, 239, 245);
+    private static readonly Color TextMuted = Color.FromArgb(142, 152, 172);
+
     private readonly TextBox m_DllBox = new TextBox();
     private readonly Label m_Status = new Label();
+    private readonly Label m_Process = new Label();
+    private readonly Button m_InjectorTab = new Button();
+    private readonly Button m_ScriptsTab = new Button();
+    private readonly Panel m_InjectorPage = new Panel();
+    private readonly Panel m_ScriptsPage = new Panel();
 
     public InjectorForm(string initialPath)
     {
-        Text = "RobloxInjectorISRAEL | UNC: 100%";
-        Size = new Size(560, 360);
+        Text = "RobloxInjectorISRAEL";
+        ClientSize = new Size(720, 470);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
+        BackColor = Bg;
+        Font = new Font("Segoe UI", 9F);
 
-        TabControl tabs = new TabControl { Dock = DockStyle.Fill };
+        TableLayoutPanel root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Bg,
+            ColumnCount = 1,
+            RowCount = 3,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-        TabPage injector = new TabPage("Injector");
-        Label dllLabel = new Label { Text = "DLL path:", Location = new Point(16, 20), Size = new Size(100, 20) };
-        m_DllBox.Location = new Point(16, 44);
-        m_DllBox.Size = new Size(390, 23);
+        Panel header = new Panel { Dock = DockStyle.Fill, BackColor = Surface, Padding = new Padding(0) };
+        Label title = new Label
+        {
+            Text = "RobloxInjectorISRAEL",
+            Location = new Point(24, 14),
+            Size = new Size(420, 28),
+            Font = new Font("Segoe UI", 15F, FontStyle.Bold),
+            ForeColor = TextMain,
+            BackColor = Color.Transparent
+        };
+        Label subtitle = new Label
+        {
+            Text = "DLL injector + script search",
+            Location = new Point(25, 42),
+            Size = new Size(420, 18),
+            ForeColor = TextMuted,
+            BackColor = Color.Transparent
+        };
+        Label unc = new Label
+        {
+            Text = "UNC: 100%",
+            Location = new Point(556, 21),
+            Size = new Size(140, 28),
+            BackColor = Accent,
+            ForeColor = Color.White,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold)
+        };
+        header.Controls.AddRange(new Control[] { title, subtitle, unc });
+
+        Panel nav = new Panel { Dock = DockStyle.Fill, BackColor = Bg };
+        StyleTab(m_InjectorTab, "Injector", new Point(24, 7));
+        StyleTab(m_ScriptsTab, "Scripts", new Point(214, 7));
+        m_InjectorTab.Click += (s, e) => SwitchPage(true);
+        m_ScriptsTab.Click += (s, e) => SwitchPage(false);
+        nav.Controls.AddRange(new Control[] { m_InjectorTab, m_ScriptsTab });
+
+        Panel host = new Panel { Dock = DockStyle.Fill, BackColor = Bg, Padding = new Padding(0) };
+        host.Controls.AddRange(new Control[] { m_InjectorPage, m_ScriptsPage });
+        BuildInjectorPage(initialPath);
+        BuildScriptsPage();
+
+        root.Controls.Add(header, 0, 0);
+        root.Controls.Add(nav, 0, 1);
+        root.Controls.Add(host, 0, 2);
+        Controls.Add(root);
+        SwitchPage(true);
+    }
+
+    private void BuildInjectorPage(string initialPath)
+    {
+        m_InjectorPage.Dock = DockStyle.Fill;
+        m_InjectorPage.BackColor = Bg;
+
+        Label pathLabel = MakeLabel("DLL path", 24, 20);
+        StyleTextBox(m_DllBox, 24, 44, 520, 32);
         if (!string.IsNullOrEmpty(initialPath))
             m_DllBox.Text = Path.GetFullPath(initialPath);
 
-        Button browse = new Button { Text = "Browse", Location = new Point(416, 42), Size = new Size(110, 26) };
+        Button browse = MakeButton("Browse", 556, 44, 140, 32, SurfaceAlt, TextMain);
         browse.Click += (s, e) =>
         {
             OpenFileDialog dialog = new OpenFileDialog { Filter = "DLL files (*.dll)|*.dll|All files (*.*)|*.*" };
@@ -263,39 +341,56 @@ internal class InjectorForm : Form
                 m_DllBox.Text = dialog.FileName;
         };
 
-        Button inject = new Button { Text = "Inject", Location = new Point(16, 84), Size = new Size(510, 32) };
+        Button inject = MakeButton("INJECT", 24, 96, 672, 46, Accent, Color.White);
+        inject.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
         inject.Click += (s, e) =>
         {
             m_Status.Text = "Working...";
-            m_Status.ForeColor = Color.DarkGoldenrod;
+            m_Status.ForeColor = Color.FromArgb(230, 190, 90);
             Application.DoEvents();
             string result = RobloxInjector.Inject(m_DllBox.Text);
             m_Status.Text = result;
             m_Status.ForeColor = result.StartsWith("Injected", StringComparison.OrdinalIgnoreCase)
-                ? Color.Green : Color.DarkRed;
+                ? Color.FromArgb(90, 210, 130) : Color.FromArgb(235, 105, 105);
         };
 
-        m_Status.Location = new Point(16, 130);
-        m_Status.Size = new Size(510, 60);
-        m_Status.Text = "Ready. UNC: 100%";
+        m_Status.Location = new Point(24, 164);
+        m_Status.Size = new Size(672, 70);
+        m_Status.ForeColor = TextMain;
+        m_Status.Font = new Font("Segoe UI", 10F);
+        m_Status.Text = "Ready. Choose a DLL and press Inject.";
 
-        injector.Controls.AddRange(new Control[] { dllLabel, m_DllBox, browse, inject, m_Status });
+        m_Process.Location = new Point(24, 244);
+        m_Process.Size = new Size(672, 22);
+        m_Process.ForeColor = TextMuted;
+        m_Process.Text = "Target: RobloxPlayerBeta / RobloxPlayer (auto)";
 
-        TabPage scripts = new TabPage("Scripts");
-        Label queryLabel = new Label { Text = "Search query:", Location = new Point(16, 20), Size = new Size(120, 20) };
-        TextBox queryBox = new TextBox { Location = new Point(16, 44), Size = new Size(390, 23) };
+        m_InjectorPage.Controls.AddRange(new Control[]
+        {
+            pathLabel, m_DllBox, browse, inject, m_Status, m_Process
+        });
+    }
+
+    private void BuildScriptsPage()
+    {
+        m_ScriptsPage.Dock = DockStyle.Fill;
+        m_ScriptsPage.BackColor = Bg;
+
+        Label queryLabel = MakeLabel("Search query", 24, 20);
+        TextBox queryBox = new TextBox();
+        StyleTextBox(queryBox, 24, 44, 520, 32);
         queryBox.Text = "Roblox";
 
-        Button rscript = new Button { Text = "Rscript", Location = new Point(16, 90), Size = new Size(160, 30) };
+        Button rscript = MakeButton("Rscript", 24, 100, 212, 40, Accent, Color.White);
         rscript.Click += (s, e) => OpenSite("https://rscript.dev/?search=" + Uri.EscapeDataString(queryBox.Text));
 
-        Button cheater = new Button { Text = "cheater.fun", Location = new Point(190, 90), Size = new Size(160, 30) };
+        Button cheater = MakeButton("cheater.fun", 248, 100, 212, 40, Color.FromArgb(150, 70, 180), Color.White);
         cheater.Click += (s, e) => OpenSite("https://cheater.fun/?s=" + Uri.EscapeDataString(queryBox.Text));
 
-        Button scriptblox = new Button { Text = "Scriptblox", Location = new Point(364, 90), Size = new Size(160, 30) };
+        Button scriptblox = MakeButton("Scriptblox", 472, 100, 224, 40, Color.FromArgb(30, 140, 120), Color.White);
         scriptblox.Click += (s, e) => OpenSite("https://scriptblox.com/?query=" + Uri.EscapeDataString(queryBox.Text));
 
-        Button all = new Button { Text = "Open all", Location = new Point(16, 140), Size = new Size(508, 32) };
+        Button all = MakeButton("Open all in browser", 24, 158, 672, 40, SurfaceAlt, TextMain);
         all.Click += (s, e) =>
         {
             OpenSite("https://rscript.dev/?search=" + Uri.EscapeDataString(queryBox.Text));
@@ -303,19 +398,77 @@ internal class InjectorForm : Form
             OpenSite("https://scriptblox.com/?query=" + Uri.EscapeDataString(queryBox.Text));
         };
 
-        Label hint = new Label
+        Label hint = MakeLabel("Opens script search pages for your query in the default browser.", 24, 214);
+        hint.ForeColor = TextMuted;
+
+        m_ScriptsPage.Controls.AddRange(new Control[]
         {
-            Text = "Opens the script search pages in your browser.",
-            Location = new Point(16, 190),
-            Size = new Size(508, 40),
-            ForeColor = Color.Gray
+            queryLabel, queryBox, rscript, cheater, scriptblox, all, hint
+        });
+    }
+
+    private void SwitchPage(bool injector)
+    {
+        m_InjectorPage.Visible = injector;
+        m_ScriptsPage.Visible = !injector;
+        m_InjectorTab.BackColor = injector ? Accent : SurfaceAlt;
+        m_ScriptsTab.BackColor = injector ? SurfaceAlt : Accent;
+        m_InjectorTab.ForeColor = Color.White;
+        m_ScriptsTab.ForeColor = Color.White;
+    }
+
+    private static Label MakeLabel(string text, int x, int y)
+    {
+        return new Label
+        {
+            Text = text,
+            Location = new Point(x, y),
+            Size = new Size(600, 20),
+            ForeColor = TextMain,
+            BackColor = Color.Transparent,
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold)
         };
+    }
 
-        scripts.Controls.AddRange(new Control[] { queryLabel, queryBox, rscript, cheater, scriptblox, all, hint });
+    private static void StyleTextBox(TextBox box, int x, int y, int w, int h)
+    {
+        box.Location = new Point(x, y);
+        box.Size = new Size(w, h);
+        box.BackColor = SurfaceAlt;
+        box.ForeColor = TextMain;
+        box.BorderStyle = BorderStyle.FixedSingle;
+        box.Font = new Font("Segoe UI", 10F);
+    }
 
-        tabs.TabPages.Add(injector);
-        tabs.TabPages.Add(scripts);
-        Controls.Add(tabs);
+    private static Button MakeButton(string text, int x, int y, int w, int h, Color back, Color fore)
+    {
+        Button button = new Button
+        {
+            Text = text,
+            Location = new Point(x, y),
+            Size = new Size(w, h),
+            BackColor = back,
+            ForeColor = fore,
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+            Cursor = Cursors.Hand
+        };
+        button.FlatAppearance.BorderSize = 0;
+        button.MouseEnter += (s, e) => button.BackColor = ControlPaint.Light(back, 0.25f);
+        button.MouseLeave += (s, e) => button.BackColor = back;
+        return button;
+    }
+
+    private static void StyleTab(Button button, string text, Point location)
+    {
+        button.Text = text;
+        button.Location = location;
+        button.Size = new Size(180, 32);
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = 0;
+        button.ForeColor = Color.White;
+        button.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        button.Cursor = Cursors.Hand;
     }
 
     private static void OpenSite(string url)
