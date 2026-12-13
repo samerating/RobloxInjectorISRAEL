@@ -20,10 +20,12 @@ jobs:
           $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
           New-Item -ItemType Directory -Force -Path bin | Out-Null
 
-          & $csc /nologo /target:exe /platform:x64 /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector.exe RobloxInjector.cs
+          $refs = '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll'
+
+          & $csc /nologo /target:winexe /platform:x64 $refs /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector.exe RobloxInjector.cs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          & $csc /nologo /target:exe /platform:x86 /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector32.exe RobloxInjector.cs
+          & $csc /nologo /target:winexe /platform:x86 $refs /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector32.exe RobloxInjector.cs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           Get-ChildItem bin\*.exe | Select-Object Name, Length

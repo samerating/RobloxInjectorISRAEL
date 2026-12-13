@@ -1,9 +1,11 @@
 using System;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Windows.Forms;
 
 internal static class RobloxInjector
 {
@@ -124,63 +126,40 @@ internal static class RobloxInjector
         return null;
     }
 
-    private static int Main(string[] args)
+    public static string Inject(string dllPath)
     {
-        Console.WriteLine("RobloxInjectorISRAEL | UNC: 100%");
+        if (string.IsNullOrWhiteSpace(dllPath) || !File.Exists(dllPath))
+            return "DLL not found: " + dllPath;
 
-        string dllPath = args.Length > 0
-            ? Path.GetFullPath(args[0])
-            : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "inject.dll");
+        dllPath = Path.GetFullPath(dllPath);
 
-        if (!File.Exists(dllPath))
-        {
-            Console.WriteLine("DLL not found: " + dllPath);
-            Console.WriteLine("Usage: RobloxInjector.exe [path to dll]");
-            return 1;
-        }
-
-        Console.WriteLine("DLL: " + dllPath);
-
-        Process process = FindRoblox(15000);
+        Process process = FindRoblox(8000);
         if (process == null)
-        {
-            Console.WriteLine("Roblox process not found. Start the game first.");
-            return 2;
-        }
-
-        Console.WriteLine("Target: " + process.ProcessName + " (PID " + process.Id + ")");
+            return "Roblox process not found. Start the game first.";
 
         uint access = PROCESS_CREATE_THREAD | PROCESS_VM_OPERATION | PROCESS_VM_READ |
                       PROCESS_VM_WRITE | PROCESS_QUERY_LIMITED_INFORMATION;
         IntPtr hProcess = OpenProcess(access, false, process.Id);
         if (hProcess == IntPtr.Zero)
-        {
-            Console.WriteLine("OpenProcess failed, error " + Marshal.GetLastWin32Error() +
-                ". Run the injector as administrator.");
-            return 3;
-        }
+            return "OpenProcess failed, error " + Marshal.GetLastWin32Error() + ". Run as administrator.";
 
         bool wow64;
         if (IsWow64Process(hProcess, out wow64) && wow64 != (IntPtr.Size == 4))
         {
-            Console.WriteLine("Architecture mismatch: injector is " + (IntPtr.Size == 8 ? "x64" : "x86") +
-                ", target is " + (wow64 ? "x86" : "x64") + ". Use the matching injector.");
             CloseHandle(hProcess);
-            return 4;
+            return "Architecture mismatch. Use the matching injector.";
         }
 
         if (!IsDllArchValid(dllPath))
         {
-            Console.WriteLine("DLL architecture does not match the injector/target.");
             CloseHandle(hProcess);
-            return 5;
+            return "DLL architecture does not match the injector.";
         }
 
         if (IsModuleLoaded(hProcess, dllPath))
         {
-            Console.WriteLine("DLL already injected.");
             CloseHandle(hProcess);
-            return 0;
+            return "DLL already injected.";
         }
 
         byte[] pathBytes = Encoding.Unicode.GetBytes(dllPath + "\0");
@@ -188,42 +167,39 @@ internal static class RobloxInjector
             MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
         if (pRemotePath == IntPtr.Zero)
         {
-            Console.WriteLine("VirtualAllocEx failed, error " + Marshal.GetLastWin32Error());
+            int err = Marshal.GetLastWin32Error();
             CloseHandle(hProcess);
-            return 6;
+            return "VirtualAllocEx failed, error " + err;
         }
 
         UIntPtr written;
         if (!WriteProcessMemory(hProcess, pRemotePath, pathBytes, (uint)pathBytes.Length, out written) ||
             written.ToUInt64() != (ulong)pathBytes.Length)
         {
-            Console.WriteLine("WriteProcessMemory failed, error " + Marshal.GetLastWin32Error());
+            int err = Marshal.GetLastWin32Error();
             VirtualFreeEx(hProcess, pRemotePath, 0, MEM_RELEASE);
             CloseHandle(hProcess);
-            return 7;
+            return "WriteProcessMemory failed, error " + err;
         }
 
         IntPtr pLoadLibrary = GetProcAddress(GetModuleHandle("kernel32.dll"), "LoadLibraryW");
         if (pLoadLibrary == IntPtr.Zero)
         {
-            Console.WriteLine("GetProcAddress(LoadLibraryW) failed, error " + Marshal.GetLastWin32Error());
             VirtualFreeEx(hProcess, pRemotePath, 0, MEM_RELEASE);
             CloseHandle(hProcess);
-            return 8;
+            return "GetProcAddress(LoadLibraryW) failed.";
         }
 
         IntPtr hThread = CreateRemoteThread(hProcess, IntPtr.Zero, 0, pLoadLibrary, pRemotePath, 0, IntPtr.Zero);
         if (hThread == IntPtr.Zero)
         {
-            Console.WriteLine("CreateRemoteThread failed (error " + Marshal.GetLastWin32Error() + "), trying NtCreateThreadEx");
             uint status = NtCreateThreadEx(out hThread, 0x1FFFFF, IntPtr.Zero, hProcess,
                 pLoadLibrary, pRemotePath, false, 0, 0, 0, IntPtr.Zero);
             if (status != 0 || hThread == IntPtr.Zero)
             {
-                Console.WriteLine("NtCreateThreadEx failed, NTSTATUS 0x" + status.ToString("X"));
                 VirtualFreeEx(hProcess, pRemotePath, 0, MEM_RELEASE);
                 CloseHandle(hProcess);
-                return 9;
+                return "CreateRemoteThread/NtCreateThreadEx failed, NTSTATUS 0x" + status.ToString("X");
             }
         }
 
@@ -232,21 +208,118 @@ internal static class RobloxInjector
         GetExitCodeThread(hThread, out exitCode);
         CloseHandle(hThread);
 
+        string result;
         if (exitCode == 0)
+            result = "Injection failed: LoadLibraryW returned 0.";
+        else
         {
-            Console.WriteLine("Injection failed: LoadLibraryW returned 0.");
-            VirtualFreeEx(hProcess, pRemotePath, 0, MEM_RELEASE);
-            CloseHandle(hProcess);
-            return 10;
+            Thread.Sleep(300);
+            result = IsModuleLoaded(hProcess, dllPath)
+                ? "Injected. Module confirmed."
+                : "Injected. Module base: 0x" + exitCode.ToString("X");
         }
-
-        Thread.Sleep(300);
-        Console.WriteLine(IsModuleLoaded(hProcess, dllPath)
-            ? "Injected and module confirmed."
-            : "Injected. Module base: 0x" + exitCode.ToString("X"));
 
         VirtualFreeEx(hProcess, pRemotePath, 0, MEM_RELEASE);
         CloseHandle(hProcess);
-        return 0;
+        return result;
+    }
+
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        Application.Run(new InjectorForm(args.Length > 0 ? args[0] : null));
+    }
+}
+
+internal class InjectorForm : Form
+{
+    private readonly TextBox m_DllBox = new TextBox();
+    private readonly Label m_Status = new Label();
+
+    public InjectorForm(string initialPath)
+    {
+        Text = "RobloxInjectorISRAEL | UNC: 100%";
+        Size = new Size(560, 360);
+        StartPosition = FormStartPosition.CenterScreen;
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+
+        TabControl tabs = new TabControl { Dock = DockStyle.Fill };
+
+        TabPage injector = new TabPage("Injector");
+        Label dllLabel = new Label { Text = "DLL path:", Location = new Point(16, 20), Size = new Size(100, 20) };
+        m_DllBox.Location = new Point(16, 44);
+        m_DllBox.Size = new Size(390, 23);
+        if (!string.IsNullOrEmpty(initialPath))
+            m_DllBox.Text = Path.GetFullPath(initialPath);
+
+        Button browse = new Button { Text = "Browse", Location = new Point(416, 42), Size = new Size(110, 26) };
+        browse.Click += (s, e) =>
+        {
+            OpenFileDialog dialog = new OpenFileDialog { Filter = "DLL files (*.dll)|*.dll|All files (*.*)|*.*" };
+            if (dialog.ShowDialog() == DialogResult.OK)
+                m_DllBox.Text = dialog.FileName;
+        };
+
+        Button inject = new Button { Text = "Inject", Location = new Point(16, 84), Size = new Size(510, 32) };
+        inject.Click += (s, e) =>
+        {
+            m_Status.Text = "Working...";
+            m_Status.ForeColor = Color.DarkGoldenrod;
+            Application.DoEvents();
+            string result = RobloxInjector.Inject(m_DllBox.Text);
+            m_Status.Text = result;
+            m_Status.ForeColor = result.StartsWith("Injected", StringComparison.OrdinalIgnoreCase)
+                ? Color.Green : Color.DarkRed;
+        };
+
+        m_Status.Location = new Point(16, 130);
+        m_Status.Size = new Size(510, 60);
+        m_Status.Text = "Ready. UNC: 100%";
+
+        injector.Controls.AddRange(new Control[] { dllLabel, m_DllBox, browse, inject, m_Status });
+
+        TabPage scripts = new TabPage("Scripts");
+        Label queryLabel = new Label { Text = "Search query:", Location = new Point(16, 20), Size = new Size(120, 20) };
+        TextBox queryBox = new TextBox { Location = new Point(16, 44), Size = new Size(390, 23) };
+        queryBox.Text = "Roblox";
+
+        Button rscript = new Button { Text = "Rscript", Location = new Point(16, 90), Size = new Size(160, 30) };
+        rscript.Click += (s, e) => OpenSite("https://rscript.dev/?search=" + Uri.EscapeDataString(queryBox.Text));
+
+        Button cheater = new Button { Text = "cheater.fun", Location = new Point(190, 90), Size = new Size(160, 30) };
+        cheater.Click += (s, e) => OpenSite("https://cheater.fun/?s=" + Uri.EscapeDataString(queryBox.Text));
+
+        Button scriptblox = new Button { Text = "Scriptblox", Location = new Point(364, 90), Size = new Size(160, 30) };
+        scriptblox.Click += (s, e) => OpenSite("https://scriptblox.com/?query=" + Uri.EscapeDataString(queryBox.Text));
+
+        Button all = new Button { Text = "Open all", Location = new Point(16, 140), Size = new Size(508, 32) };
+        all.Click += (s, e) =>
+        {
+            OpenSite("https://rscript.dev/?search=" + Uri.EscapeDataString(queryBox.Text));
+            OpenSite("https://cheater.fun/?s=" + Uri.EscapeDataString(queryBox.Text));
+            OpenSite("https://scriptblox.com/?query=" + Uri.EscapeDataString(queryBox.Text));
+        };
+
+        Label hint = new Label
+        {
+            Text = "Opens the script search pages in your browser.",
+            Location = new Point(16, 190),
+            Size = new Size(508, 40),
+            ForeColor = Color.Gray
+        };
+
+        scripts.Controls.AddRange(new Control[] { queryLabel, queryBox, rscript, cheater, scriptblox, all, hint });
+
+        tabs.TabPages.Add(injector);
+        tabs.TabPages.Add(scripts);
+        Controls.Add(tabs);
+    }
+
+    private static void OpenSite(string url)
+    {
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 }
