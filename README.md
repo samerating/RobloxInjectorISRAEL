@@ -18,8 +18,8 @@ Use `RobloxInjector.exe` for 64-bit Roblox and `RobloxInjector32.exe` for 32-bit
 ## Build
 
 ```
-csc /nologo /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /platform:x64 /win32manifest:RobloxInjector.manifest /out:RobloxInjector.exe RobloxInjector.cs
-csc /nologo /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /platform:x86 /win32manifest:RobloxInjector.manifest /out:RobloxInjector32.exe RobloxInjector.cs
+csc /nologo /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:RobloxInjector.ico /platform:x64 /win32manifest:RobloxInjector.manifest /out:RobloxInjector.exe RobloxInjector.cs
+csc /nologo /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /resource:RobloxInjector.ico /platform:x86 /win32manifest:RobloxInjector.manifest /out:RobloxInjector32.exe RobloxInjector.cs
 ```
 
 ## Contributors

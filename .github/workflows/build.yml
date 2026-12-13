@@ -21,11 +21,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path bin | Out-Null
 
           $refs = '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll'
+          $res = '/resource:RobloxInjector.ico'
 
-          & $csc /nologo /target:winexe /platform:x64 $refs /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector.exe RobloxInjector.cs
+          & $csc /nologo /target:winexe /platform:x64 $refs $res /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector.exe RobloxInjector.cs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          & $csc /nologo /target:winexe /platform:x86 $refs /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector32.exe RobloxInjector.cs
+          & $csc /nologo /target:winexe /platform:x86 $refs $res /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector32.exe RobloxInjector.cs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           Get-ChildItem bin\*.exe | Select-Object Name, Length

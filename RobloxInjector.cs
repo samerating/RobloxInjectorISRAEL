@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -260,6 +261,12 @@ internal class InjectorForm : Form
         MaximizeBox = false;
         BackColor = Bg;
         Font = new Font("Segoe UI", 9F);
+
+        using (Stream iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("RobloxInjector.ico"))
+        {
+            if (iconStream != null)
+                Icon = new System.Drawing.Icon(iconStream);
+        }
 
         TableLayoutPanel root = new TableLayoutPanel
         {
