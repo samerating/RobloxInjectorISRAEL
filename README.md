@@ -18,3 +18,8 @@ Use `RobloxInjector.exe` for 64-bit Roblox and `RobloxInjector32.exe` for 32-bit
 csc /nologo /target:exe /platform:x64 /win32manifest:RobloxInjector.manifest /out:RobloxInjector.exe RobloxInjector.cs
 csc /nologo /target:exe /platform:x86 /win32manifest:RobloxInjector.manifest /out:RobloxInjector32.exe RobloxInjector.cs
 ```
+
+## Contributors
+
+- samerating
+- OpenCode (AI agent)
