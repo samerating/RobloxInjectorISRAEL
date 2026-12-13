@@ -382,7 +382,7 @@ internal class InjectorForm : Form
         queryBox.Text = "Roblox";
 
         Button rscript = MakeButton("Rscript", 24, 100, 212, 40, Accent, Color.White);
-        rscript.Click += (s, e) => OpenSite("https://rscript.dev/?search=" + Uri.EscapeDataString(queryBox.Text));
+        rscript.Click += (s, e) => OpenSite("https://rscripts.net/?search=" + Uri.EscapeDataString(queryBox.Text));
 
         Button cheater = MakeButton("cheater.fun", 248, 100, 212, 40, Color.FromArgb(150, 70, 180), Color.White);
         cheater.Click += (s, e) => OpenSite("https://cheater.fun/?s=" + Uri.EscapeDataString(queryBox.Text));
@@ -393,7 +393,7 @@ internal class InjectorForm : Form
         Button all = MakeButton("Open all in browser", 24, 158, 672, 40, SurfaceAlt, TextMain);
         all.Click += (s, e) =>
         {
-            OpenSite("https://rscript.dev/?search=" + Uri.EscapeDataString(queryBox.Text));
+            OpenSite("https://rscripts.net/?search=" + Uri.EscapeDataString(queryBox.Text));
             OpenSite("https://cheater.fun/?s=" + Uri.EscapeDataString(queryBox.Text));
             OpenSite("https://scriptblox.com/?query=" + Uri.EscapeDataString(queryBox.Text));
         };
