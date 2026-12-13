@@ -14,6 +14,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Build payload
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -property installationPath
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          New-Item -ItemType Directory -Force -Path build, bin | Out-Null
+          cmd /c "`"$vcvars`" && cl /nologo /LD /O2 /EHsc payload\payload.cpp /Fe:bin\payload.dll /Fo:build\payload.obj"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item bin\payload.dll | Select-Object Name, Length
+
       - name: Build executables
         shell: pwsh
         run: |
@@ -21,7 +32,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path bin | Out-Null
 
           $refs = '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll'
-          $res = '/resource:RobloxInjector.ico'
+          $res = '/resource:RobloxInjector.ico', '/resource:bin\payload.dll,payload.dll'
 
           & $csc /nologo /target:winexe /platform:x64 $refs $res /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector.exe RobloxInjector.cs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -35,14 +46,16 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: RobloxInjector
-          path: bin/*.exe
+          path: |
+            bin/*.exe
+            bin/payload.dll
 
       - name: Commit binaries
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f bin/RobloxInjector.exe bin/RobloxInjector32.exe
+          git add -f bin/RobloxInjector.exe bin/RobloxInjector32.exe bin/payload.dll
           if (git diff --cached --quiet) {
             Write-Output "No binary changes"
           } else {

@@ -225,6 +225,38 @@ internal static class RobloxInjector
         return result;
     }
 
+    public static string ExecuteScript(string script)
+    {
+        if (string.IsNullOrWhiteSpace(script))
+            return "Script is empty.";
+
+        string temp = Path.GetTempPath();
+        string scriptPath = Path.Combine(temp, "israelpasta_script.lua");
+        string payloadPath = Path.Combine(temp, "israelpasta_payload_" + DateTime.UtcNow.Ticks + ".dll");
+
+        try
+        {
+            File.WriteAllText(scriptPath, script, Encoding.UTF8);
+
+            using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.dll"))
+            {
+                if (stream == null)
+                    return "Embedded payload is missing.";
+                using (FileStream output = File.Create(payloadPath))
+                    stream.CopyTo(output);
+            }
+
+            string result = Inject(payloadPath);
+            if (result.StartsWith("Injected", StringComparison.OrdinalIgnoreCase))
+                result += " Script written to " + scriptPath;
+            return result;
+        }
+        catch (Exception ex)
+        {
+            return "Script execution failed: " + ex.Message;
+        }
+    }
+
     [STAThread]
     private static void Main(string[] args)
     {
@@ -245,7 +277,9 @@ internal class InjectorForm : Form
     private static readonly Color TextMuted = Color.FromArgb(142, 152, 172);
 
     private readonly TextBox m_DllBox = new TextBox();
+    private readonly TextBox m_ScriptBox = new TextBox();
     private readonly Label m_Status = new Label();
+    private readonly Label m_ScriptStatus = new Label();
     private readonly Label m_Process = new Label();
     private readonly Button m_InjectorTab = new Button();
     private readonly Button m_ScriptsTab = new Button();
@@ -255,7 +289,7 @@ internal class InjectorForm : Form
     public InjectorForm(string initialPath)
     {
         Text = "RobloxInjectorISRAEL";
-        ClientSize = new Size(720, 470);
+        ClientSize = new Size(720, 560);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -408,9 +442,36 @@ internal class InjectorForm : Form
         Label hint = MakeLabel("Opens script search pages for your query in the default browser.", 24, 214);
         hint.ForeColor = TextMuted;
 
+        Label scriptLabel = MakeLabel("Lua script (embedded payload)", 24, 250);
+        StyleTextBox(m_ScriptBox, 24, 272, 672, 104);
+        m_ScriptBox.Multiline = true;
+        m_ScriptBox.AcceptsReturn = true;
+        m_ScriptBox.ScrollBars = ScrollBars.Vertical;
+        m_ScriptBox.Text = "-- paste your script here";
+
+        Button execute = MakeButton("EXECUTE SCRIPT", 24, 386, 672, 40, Accent, Color.White);
+        execute.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+        execute.Click += (s, e) =>
+        {
+            m_ScriptStatus.Text = "Running...";
+            m_ScriptStatus.ForeColor = Color.FromArgb(230, 190, 90);
+            Application.DoEvents();
+            string result = RobloxInjector.ExecuteScript(m_ScriptBox.Text);
+            m_ScriptStatus.Text = result;
+            m_ScriptStatus.ForeColor = result.StartsWith("Injected", StringComparison.OrdinalIgnoreCase)
+                ? Color.FromArgb(90, 210, 130) : Color.FromArgb(235, 105, 105);
+        };
+
+        m_ScriptStatus.Location = new Point(24, 436);
+        m_ScriptStatus.Size = new Size(672, 60);
+        m_ScriptStatus.ForeColor = TextMain;
+        m_ScriptStatus.Font = new Font("Segoe UI", 10F);
+        m_ScriptStatus.Text = "Payload is built into the exe. No external DLL needed.";
+
         m_ScriptsPage.Controls.AddRange(new Control[]
         {
-            queryLabel, queryBox, rscript, cheater, scriptblox, all, hint
+            queryLabel, queryBox, rscript, cheater, scriptblox, all, hint,
+            scriptLabel, m_ScriptBox, execute, m_ScriptStatus
         });
     }
 

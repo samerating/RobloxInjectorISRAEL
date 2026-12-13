@@ -9,7 +9,11 @@ Simple Windows DLL injector for Roblox. Finds `RobloxPlayerBeta` / `RobloxPlayer
 The injector has two tabs:
 
 - **Injector** — choose a DLL and inject it into Roblox.
-- **Scripts** — search game scripts in the browser: Rscript, cheater.fun, Scriptblox.
+- **Scripts** — search game scripts in the browser (Rscript, cheater.fun, Scriptblox), or paste Lua and press **Execute Script**.
+
+**Execute Script** uses a payload embedded in the exe, so no external DLL file is required. The payload receives the script via `%TEMP%\israelpasta_script.lua` and writes a report to `%TEMP%\israelpasta_result.txt`.
+
+> Note: the bundled payload is a carrier. Running arbitrary Lua inside Roblox needs a version-specific Lua hook; the integration point is `ExecuteScript` in `payload/payload.cpp`.
 
 You can also pass a DLL path as an argument to prefill the Injector tab. The injector requests administrator privileges and waits up to 8 seconds for Roblox to start.
 

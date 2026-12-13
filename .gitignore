@@ -1,4 +1,5 @@
 *.exe
 !bin/*.exe
+*.dll
 *.pdb
 inject.dll
