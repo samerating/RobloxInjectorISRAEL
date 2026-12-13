@@ -1,0 +1,48 @@
+name: Build injector
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build executables
+        shell: pwsh
+        run: |
+          $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+
+          & $csc /nologo /target:exe /platform:x64 /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector.exe RobloxInjector.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          & $csc /nologo /target:exe /platform:x86 /win32manifest:RobloxInjector.manifest /out:bin\RobloxInjector32.exe RobloxInjector.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Get-ChildItem bin\*.exe | Select-Object Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RobloxInjector
+          path: bin/*.exe
+
+      - name: Commit binaries
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f bin/RobloxInjector.exe bin/RobloxInjector32.exe
+          if (git diff --cached --quiet) {
+            Write-Output "No binary changes"
+          } else {
+            git commit -m "Build injector binaries [skip ci]"
+            git push
+          }
