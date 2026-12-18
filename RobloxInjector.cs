@@ -390,7 +390,7 @@ internal class InjectorForm : Form
 
     public InjectorForm(string initialPath)
     {
-        Text = "SlavicInjector";
+        Text = "SlavicDL Injector";
         ClientSize = new Size(720, 560);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -420,7 +420,7 @@ internal class InjectorForm : Form
         Panel header = new Panel { Dock = DockStyle.Fill, BackColor = Surface, Padding = new Padding(0) };
         Label title = new Label
         {
-            Text = "SlavicInjector",
+            Text = "SlavicDL Injector",
             Location = new Point(24, 14),
             Size = new Size(420, 28),
             Font = new Font("Segoe UI", 15F, FontStyle.Bold),
