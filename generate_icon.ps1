@@ -1,15 +1,5 @@
 Add-Type -AssemblyName System.Drawing
 
-function Get-StarPoints {
-    param([float]$cx, [float]$cy, [float]$r, [float]$offset)
-    $pts = @()
-    foreach ($deg in @(-90, 30, 150)) {
-        $rad = ($deg + $offset) * [Math]::PI / 180
-        $pts += New-Object System.Drawing.PointF(($cx + [Math]::Cos($rad) * $r), ($cy + [Math]::Sin($rad) * $r))
-    }
-    return $pts
-}
-
 function Make-PngBytes {
     param([int]$size)
     $bmp = New-Object System.Drawing.Bitmap($size, $size)
@@ -26,20 +16,25 @@ function Make-PngBytes {
     $bgBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(27, 33, 46))
     $g.FillEllipse($bgBrush, [float]($cx - $ring), [float]($cy - $ring), [float]($ring * 2), [float]($ring * 2))
 
-    $ringPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(36, 84, 185), $penW)
+    $ringPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(190, 40, 40), $penW)
     $g.DrawEllipse($ringPen, [float]($cx - $ring), [float]($cy - $ring), [float]($ring * 2), [float]($ring * 2))
 
-    $blue = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(36, 84, 185))
+    $redPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(190, 40, 40), $penW)
     $whitePen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(245, 245, 245), $penW)
+    $redPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
     $whitePen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
 
-    $a = Get-StarPoints $cx $cy $star 0
-    $b = Get-StarPoints $cx $cy $star 180
-
-    $g.FillPolygon($blue, $a)
-    $g.FillPolygon($blue, $b)
-    $g.DrawPolygon($whitePen, $a)
-    $g.DrawPolygon($whitePen, $b)
+    for ($i = 0; $i -lt 8; $i++) {
+        $ang = $i * [Math]::PI / 4
+        $cos = [Math]::Cos($ang)
+        $sin = [Math]::Sin($ang)
+        $inner = New-Object System.Drawing.PointF(($cx + $cos * $star * 0.22), ($cy + $sin * $star * 0.22))
+        $outer = New-Object System.Drawing.PointF(($cx + $cos * $star), ($cy + $sin * $star))
+        $bend = New-Object System.Drawing.PointF(($outer.X - $sin * $star * 0.42), ($outer.Y + $cos * $star * 0.42))
+        $pen = if ($i % 2 -eq 0) { $whitePen } else { $redPen }
+        $g.DrawLine($pen, $inner, $outer)
+        $g.DrawLine($pen, $outer, $bend)
+    }
 
     $ms = New-Object System.IO.MemoryStream
     $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)

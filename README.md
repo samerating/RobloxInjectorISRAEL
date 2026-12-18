@@ -1,4 +1,4 @@
-# RobloxInjectorISRAEL
+# SlavicInjector
 
 Simple Windows DLL injector for Roblox. Finds `RobloxPlayerBeta` / `RobloxPlayer`, writes a Unicode DLL path into the target process and loads it with `LoadLibraryW`. Falls back to `NtCreateThreadEx` if `CreateRemoteThread` is blocked.
 

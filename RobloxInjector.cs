@@ -373,7 +373,7 @@ internal class InjectorForm : Form
     private static readonly Color Bg = Color.FromArgb(18, 22, 31);
     private static readonly Color Surface = Color.FromArgb(27, 33, 46);
     private static readonly Color SurfaceAlt = Color.FromArgb(34, 42, 58);
-    private static readonly Color Accent = Color.FromArgb(36, 84, 185);
+    private static readonly Color Accent = Color.FromArgb(190, 40, 40);
     private static readonly Color AccentLight = Color.FromArgb(62, 124, 235);
     private static readonly Color TextMain = Color.FromArgb(236, 239, 245);
     private static readonly Color TextMuted = Color.FromArgb(142, 152, 172);
@@ -390,7 +390,7 @@ internal class InjectorForm : Form
 
     public InjectorForm(string initialPath)
     {
-        Text = "RobloxInjectorISRAEL";
+        Text = "SlavicInjector";
         ClientSize = new Size(720, 560);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -420,7 +420,7 @@ internal class InjectorForm : Form
         Panel header = new Panel { Dock = DockStyle.Fill, BackColor = Surface, Padding = new Padding(0) };
         Label title = new Label
         {
-            Text = "RobloxInjectorISRAEL",
+            Text = "SlavicInjector",
             Location = new Point(24, 14),
             Size = new Size(420, 28),
             Font = new Font("Segoe UI", 15F, FontStyle.Bold),

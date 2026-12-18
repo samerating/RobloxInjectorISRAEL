@@ -21,7 +21,7 @@ static void WriteResult(const char* sMessage)
 	FILE* pFile = fopen(szOut, "w");
 	if (!pFile)
 		return;
-	fprintf(pFile, "RobloxInjectorISRAEL payload\n%s\n", sMessage);
+	fprintf(pFile, "SlavicInjector payload\n%s\n", sMessage);
 	fclose(pFile);
 }
 
