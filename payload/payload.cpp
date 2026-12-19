@@ -5,7 +5,7 @@
 // Self-contained payload. The injector extracts this DLL from its own resources
 // and loads it into Roblox, so no separate DLL file is needed on disk.
 //
-// The script text is written by the injector to %TEMP%\israelpasta_script.lua.
+// The script text is written by the injector to %TEMP%\slavicdl_script.lua.
 // Real Lua execution needs a version-specific Roblox Lua hook; that code goes
 // in ExecuteScript below.
 
@@ -16,7 +16,7 @@ static void WriteResult(const char* sMessage)
 		return;
 
 	char szOut[MAX_PATH] = {};
-	snprintf(szOut, MAX_PATH, "%s\\israelpasta_result.txt", szTemp);
+	snprintf(szOut, MAX_PATH, "%s\\slavicdl_result.txt", szTemp);
 
 	FILE* pFile = fopen(szOut, "w");
 	if (!pFile)
@@ -48,7 +48,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD uReason, LPVOID lpReserved)
 		if (GetEnvironmentVariableA("TEMP", szTemp, MAX_PATH))
 		{
 			char szScript[MAX_PATH] = {};
-			snprintf(szScript, MAX_PATH, "%s\\israelpasta_script.lua", szTemp);
+			snprintf(szScript, MAX_PATH, "%s\\slavicdl_script.lua", szTemp);
 
 			FILE* pFile = fopen(szScript, "rb");
 			if (pFile)

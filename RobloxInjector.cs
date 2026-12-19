@@ -333,8 +333,8 @@ internal static class RobloxInjector
             return "Script is empty.";
 
         string temp = Path.GetTempPath();
-        string scriptPath = Path.Combine(temp, "israelpasta_script.lua");
-        string payloadPath = Path.Combine(temp, "israelpasta_payload_" + DateTime.UtcNow.Ticks + ".dll");
+        string scriptPath = Path.Combine(temp, "slavicdl_script.lua");
+        string payloadPath = Path.Combine(temp, "slavicdl_payload_" + DateTime.UtcNow.Ticks + ".dll");
 
         try
         {
